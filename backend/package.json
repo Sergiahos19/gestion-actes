@@ -1,13 +1,15 @@
+
 {
   "name": "gestion-actes-backend",
   "version": "1.0.0",
   "private": true,
-  "description": "API de gestion des demandes d'actes administratifs",
+  "description": "Gestion des demandes d'actes administratifs",
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "tsc",
-    "start": "node dist/server.js"
+    "start": "node dist/server.js",
+    "test": "tsx --test src/**/*.test.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",

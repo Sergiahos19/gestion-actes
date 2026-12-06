@@ -1,3 +1,4 @@
+
 import type { Demande, StatutDemande } from "../types/demande.types";
 
 const API_URL = "http://localhost:5000/api/agent";
@@ -18,25 +19,50 @@ export interface AgentSession {
   username: string;
 }
 
+export interface AgentStatistiques {
+  total: number;
+  deposees: number;
+  en_cours: number;
+  validees: number;
+  rejetees: number;
+}
+
+export interface PaginationInfo {
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
+
+export interface AgentDemandesResult {
+  demandes: Demande[];
+  statistiques: AgentStatistiques;
+  pagination: PaginationInfo;
+}
+
 export async function connecterAgent(username: string, password: string): Promise<AgentSession> {
   const response = await fetch(`${API_URL}/login`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username, password })
   });
-  const result = await readResponse<ApiResponse<AgentSession>>(response);
-  return result.data;
+
+  return (await readResponse<ApiResponse<AgentSession>>(response)).data;
 }
 
-export async function consulterDemandesAgent(token: string, statut?: StatutDemande | ""): Promise<Demande[]> {
-  const params = new URLSearchParams();
+export async function consulterDemandesAgent(
+  token: string,
+  statut?: StatutDemande | "",
+  page = 1
+): Promise<AgentDemandesResult> {
+  const params = new URLSearchParams({ page: String(page) });
   if (statut) params.set("statut", statut);
-  const query = params.toString();
-  const response = await fetch(`${API_URL}/demandes${query ? `?${query}` : ""}`, {
+
+  const response = await fetch(`${API_URL}/demandes?${params.toString()}`, {
     headers: { Authorization: `Bearer ${token}` }
   });
-  const result = await readResponse<ApiResponse<Demande[]>>(response);
-  return result.data;
+
+  return (await readResponse<ApiResponse<AgentDemandesResult>>(response)).data;
 }
 
 export async function modifierStatutDemande(
@@ -53,6 +79,6 @@ export async function modifierStatutDemande(
     },
     body: JSON.stringify({ statut, ...(motif_rejet ? { motif_rejet } : {}) })
   });
-  const result = await readResponse<ApiResponse<Demande>>(response);
-  return result.data;
+
+  return (await readResponse<ApiResponse<Demande>>(response)).data;
 }

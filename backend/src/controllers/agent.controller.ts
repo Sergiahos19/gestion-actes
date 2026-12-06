@@ -1,3 +1,4 @@
+
 import type { Request, Response } from "express";
 import { z } from "zod";
 import { createAgentToken, verifyAgentCredentials } from "../agent/agent.auth";
@@ -10,7 +11,10 @@ const loginSchema = z.object({
   password: z.string().min(1, "Le mot de passe est obligatoire.")
 }).strict();
 
-const agentListSchema = z.object({ statut: statutSchema.optional() }).strict();
+const agentListSchema = z.object({
+  statut: statutSchema.optional(),
+  page: z.coerce.number().int().min(1).default(1)
+}).strict();
 
 export async function loginAgent(req: Request, res: Response): Promise<void> {
   const validation = loginSchema.safeParse(req.body);
@@ -24,20 +28,27 @@ export async function loginAgent(req: Request, res: Response): Promise<void> {
 
   res.status(200).json({
     message: "Connexion réussie.",
-    data: { token: createAgentToken(validation.data.username), username: validation.data.username }
+    data: {
+      token: createAgentToken(validation.data.username),
+      username: validation.data.username
+    }
   });
 }
 
 export async function consulterToutesDemandes(req: Request, res: Response): Promise<void> {
-  const validation = agentListSchema.safeParse({ statut: req.query.statut });
+  const validation = agentListSchema.safeParse({
+    statut: req.query.statut,
+    page: req.query.page
+  });
+
   if (!validation.success) {
     throw new AppError(validation.error.issues[0]?.message || "Filtre invalide.");
   }
 
-  const demandes = await listAllDemandes(validation.data.statut);
+  const result = await listAllDemandes(validation.data.statut, validation.data.page);
+
   res.status(200).json({
     message: "Demandes récupérées avec succès.",
-    total: demandes.length,
-    data: demandes
+    data: result
   });
 }
